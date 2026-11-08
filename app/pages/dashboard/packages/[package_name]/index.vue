@@ -346,8 +346,9 @@ async function onDeletePackage() {
                         name="description"
                         label="Description"
                         description="The description for this package."
-                        class="flex justify-between items-start gap-4 py-4 first:pt-0 last:pb-0"
+                        class="flex max-sm:flex-col justify-between items-start gap-4 py-4 first:pt-0 last:pb-0"
                         :ui="{
+                            root: 'w-full',
                             container: 'w-full',
                         }"
                     >
@@ -380,7 +381,11 @@ async function onDeletePackage() {
                         label="Requires Patching"
                         description="Indicates whether this package requires every package release to include a patch suffix in its version tag."
                         required
-                        class="flex justify-between items-start gap-4 py-4 first:pt-0 last:pb-0"
+                        class="flex max-sm:flex-col justify-between items-start gap-4 py-4 first:pt-0 last:pb-0"
+                        :ui="{
+                            root: 'w-full sm:w-auto',
+                            container: 'w-full sm:w-auto',
+                        }"
                     >
                         <div
                             class="w-full sm:w-96 rounded-md border-0 appearance-none placeholder:text-dimmed focus:outline-none disabled:cursor-not-allowed disabled:opacity-75 transition-colors py-1.5 text-sm gap-1.5 text-highlighted bg-transparent sm:flex sm:justify-center"

@@ -347,7 +347,8 @@ function onFileChange(arch: Architecture | "all", files: File | File[] | null | 
                     </UFormField>
 
                     <UFormField name="changelog" label="Changelog" description="The changelog for this package release."
-                        class="flex justify-between items-start gap-4 py-4 first:pt-0 last:pb-0" :ui="{
+                        class="flex max-sm:flex-col justify-between items-start gap-4 py-4 first:pt-0 last:pb-0" :ui="{
+                            root: 'w-full',
                             container: 'w-full',
                         }">
                         <MarkdownEditor v-model="package_release_form_state.changelog"
