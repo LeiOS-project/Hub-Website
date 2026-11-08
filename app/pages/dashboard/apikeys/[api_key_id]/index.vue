@@ -154,8 +154,9 @@ const headerTexts = computed(() => {
                         name="description"
                         label="Description"
                         description="The description for this API Key."
-                        class="flex justify-between items-start gap-4 py-4 first:pt-0 last:pb-0"
+                        class="flex max-sm:flex-col justify-between items-start gap-4 py-4 first:pt-0 last:pb-0"
                         :ui="{
+                            root: 'w-full',
                             container: 'w-full',
                         }"
                     >
@@ -172,8 +173,9 @@ const headerTexts = computed(() => {
                         name="expires_at"
                         label="Expiration Date"
                         description="The date and time when this API Key will expire. Leave blank for no expiration."
-                        class="flex justify-between items-start gap-4 py-4 first:pt-0 last:pb-0"
+                        class="flex max-sm:flex-col justify-between items-start gap-4 py-4 first:pt-0 last:pb-0"
                         :ui="{
+                            root: 'w-full sm:w-auto',
                             container: 'w-full sm:w-60',
                         }"
                     >

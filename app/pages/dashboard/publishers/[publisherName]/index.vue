@@ -265,8 +265,8 @@ watchEffect(() => {
                         name="description"
                         label="Description"
                         description="The description for this publisher."
-                        class="flex justify-between items-start gap-4 py-4 first:pt-0 last:pb-0"
-                        :ui="{ container: 'w-full' }"
+                        class="flex max-sm:flex-col justify-between items-start gap-4 py-4 first:pt-0 last:pb-0"
+                        :ui="{ root: 'w-full', container: 'w-full' }"
                     >
                         <MarkdownEditor
                             v-model="publisher_form_state.description"
