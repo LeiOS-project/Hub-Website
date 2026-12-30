@@ -2,8 +2,10 @@
 import type { AdminPackage, AdminPackageFlag } from "~/utils/adminTypes";
 
 /** The flags of a package in a table (hidden, deprecated, system-managed). */
-defineProps<{
+const props = defineProps<{
 	pkg: Pick<AdminPackage, "flags" | "moderation_note">;
+	/** Show the note on hidden packages too: it is meant for admins only. */
+	adminNotes?: boolean;
 }>();
 
 const FLAG_STYLES: Record<
@@ -14,6 +16,11 @@ const FLAG_STYLES: Record<
 	DEPRECATED: { label: "Deprecated", color: "warning", icon: "i-lucide-archive" },
 	"SYSTEM-MANAGED": { label: "System", color: "neutral", icon: "i-lucide-cpu" },
 };
+
+function tooltip(flag: AdminPackageFlag) {
+	const showNote = flag === "DEPRECATED" || (flag === "HIDDEN" && props.adminNotes);
+	return (showNote && props.pkg.moderation_note) || FLAG_STYLES[flag].label;
+}
 </script>
 
 <template>
@@ -21,11 +28,7 @@ const FLAG_STYLES: Record<
 		<UTooltip
 			v-for="flag in pkg.flags"
 			:key="flag"
-			:text="
-				flag !== 'SYSTEM-MANAGED' && pkg.moderation_note
-					? pkg.moderation_note
-					: FLAG_STYLES[flag].label
-			"
+			:text="tooltip(flag)"
 		>
 			<UBadge
 				:color="FLAG_STYLES[flag].color"

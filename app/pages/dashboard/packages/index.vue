@@ -74,6 +74,7 @@ const matchesName: FilterFn<DevPackage> = (row, _columnId, filterValue) => {
 };
 
 function getRowActions(pkg: DevPackage): DropdownMenuItem[][] {
+	const homepage = safeHref(pkg.homepage_url);
 	return [
 		[
 			{
@@ -93,12 +94,12 @@ function getRowActions(pkg: DevPackage): DropdownMenuItem[][] {
 				icon: "i-lucide-external-link",
 				to: `/explore/${pkg.fullname}`,
 			},
-			...(pkg.homepage_url
+			...(homepage
 				? [
 						{
 							label: "Homepage",
 							icon: "i-lucide-globe",
-							to: pkg.homepage_url,
+							to: homepage,
 							target: "_blank",
 						},
 					]
