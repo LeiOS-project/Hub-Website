@@ -30,7 +30,7 @@ const { data: devPackages, loading: loadingPackages } = await useAPIAsyncData<De
 	"dev-packages",
 	async () => {
 		const res = await useAPI((api) =>
-			api.getPackages({ query: { onlyMembershipByMe: "true", limit: 100 } }),
+			api.getPackages({ query: { onlyMembershipByMe: "true", sort: "updated", limit: 100 } }),
 		);
 		if (!res.success) {
 			toast.add({ title: "Failed to load packages", description: res.message, color: "error" });
@@ -57,7 +57,7 @@ const { data: devTasks, loading: loadingTasks } = await useAPIAsyncData<DevTask[
 );
 
 const packageColumns: TableColumn<DevPackage>[] = [
-	{ accessorKey: "name", header: "Name" },
+	{ accessorKey: "name", header: "Package" },
 	{ accessorKey: "description", header: "Description" },
 	{ id: "actions", header: "", enableSorting: false, enableHiding: false },
 ];
@@ -181,15 +181,10 @@ const stats = computed<StatCard[]>(() => [
                         :columns="packageColumns"
                     >
                         <template #name-cell="{ row }">
-                            <NuxtLink
-                                :to="`/dashboard/packages/${row.original.fullname}`"
-                                class="font-medium text-sky-400 hover:underline"
-                            >
-                                {{ row.original.name }}
-                            </NuxtLink>
+                            <DashboardPackageName :pkg="row.original" />
                         </template>
                         <template #description-cell="{ row }">
-                            <span class="text-slate-400 line-clamp-1">
+                            <span class="line-clamp-1 max-w-xl whitespace-normal text-slate-400">
                                 {{ markdownToPlainText(row.original.description, 140) || '—' }}
                             </span>
                         </template>

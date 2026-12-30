@@ -37,15 +37,6 @@ const SORT_ITEMS: { label: string; value: AdminPackageSort }[] = [
 	{ label: "Recently updated", value: "updated" },
 ];
 
-const FLAG_STYLES: Record<
-	AdminPackageFlag,
-	{ label: string; color: "error" | "warning" | "neutral"; icon: string }
-> = {
-	HIDDEN: { label: "Hidden", color: "error", icon: "i-lucide-eye-off" },
-	DEPRECATED: { label: "Deprecated", color: "warning", icon: "i-lucide-archive" },
-	"SYSTEM-MANAGED": { label: "System", color: "neutral", icon: "i-lucide-cpu" },
-};
-
 // Initial filters come from the URL so filtered views can be linked and survive a reload.
 const filters = reactive({
 	search: typeof route.query.search === "string" ? route.query.search : "",
@@ -291,17 +282,6 @@ function lastReleaseAt(pkg: AdminPackage) {
 	// Typed `unknown` by the generated client; the API sends a timestamp or null.
 	return typeof pkg.last_release_at === "number" ? pkg.last_release_at : null;
 }
-
-function publisherName(pkg: AdminPackage) {
-	return pkg.fullname.split(".")[0] ?? "";
-}
-
-function publisherLabel(pkg: AdminPackage) {
-	// Typed `unknown` by the generated client; the API sends the publisher's display name.
-	return typeof pkg.publisher_display_name === "string"
-		? pkg.publisher_display_name
-		: publisherName(pkg);
-}
 </script>
 
 <template>
@@ -369,107 +349,26 @@ function publisherLabel(pkg: AdminPackage) {
 					</template>
 
 					<template #package-cell="{ row }">
-						<div class="min-w-0 max-w-xs">
-							<NuxtLink
-								:to="`/dashboard/packages/${row.original.fullname}`"
-								class="block truncate font-medium text-white hover:underline"
-							>
-								{{ row.original.display_name }}
-							</NuxtLink>
-							<p class="truncate font-mono text-xs text-slate-400">{{ row.original.fullname }}</p>
-						</div>
+						<DashboardPackageName :pkg="row.original" />
 					</template>
 
 					<template #publisher-cell="{ row }">
-						<div class="flex items-center gap-1.5">
-							<NuxtLink
-								:to="`/dashboard/admin/publishers?search=${encodeURIComponent(publisherName(row.original))}`"
-								class="truncate text-sm text-slate-300 hover:text-primary-400 hover:underline"
-							>
-								{{ publisherLabel(row.original) }}
-							</NuxtLink>
-							<UTooltip v-if="row.original.publisher_verified_at" text="Verified publisher">
-								<UIcon name="i-lucide-badge-check" class="size-4 shrink-0 text-primary-400" />
-							</UTooltip>
-						</div>
+						<DashboardPackagePublisher
+							:pkg="row.original"
+							:to="`/dashboard/admin/publishers?search=${encodeURIComponent(packagePublisherName(row.original.fullname))}`"
+						/>
 					</template>
 
 					<template #flags-cell="{ row }">
-						<div v-if="row.original.flags.length" class="flex flex-wrap gap-1">
-							<UTooltip
-								v-for="flag in row.original.flags"
-								:key="flag"
-								:text="
-									flag !== 'SYSTEM-MANAGED' && row.original.moderation_note
-										? row.original.moderation_note
-										: FLAG_STYLES[flag].label
-								"
-							>
-								<UBadge
-									:color="FLAG_STYLES[flag].color"
-									:icon="FLAG_STYLES[flag].icon"
-									variant="soft"
-									size="sm"
-								>
-									{{ FLAG_STYLES[flag].label }}
-								</UBadge>
-							</UTooltip>
-						</div>
-						<span v-else class="text-slate-500">—</span>
+						<DashboardPackageFlags :pkg="row.original" />
 					</template>
 
 					<template #stable-cell="{ row }">
-						<div class="flex flex-wrap gap-1">
-							<UBadge
-								v-if="row.original.latest_stable_release.amd64"
-								color="success"
-								variant="soft"
-								size="sm"
-							>
-								amd64 {{ row.original.latest_stable_release.amd64 }}
-							</UBadge>
-							<UBadge
-								v-if="row.original.latest_stable_release.arm64"
-								color="success"
-								variant="soft"
-								size="sm"
-							>
-								arm64 {{ row.original.latest_stable_release.arm64 }}
-							</UBadge>
-							<span
-								v-if="!row.original.latest_stable_release.amd64 && !row.original.latest_stable_release.arm64"
-								class="text-slate-500"
-							>
-								—
-							</span>
-						</div>
+						<DashboardReleaseBadges :release="row.original.latest_stable_release" channel="stable" />
 					</template>
 
 					<template #testing-cell="{ row }">
-						<div class="flex flex-wrap gap-1">
-							<UBadge
-								v-if="row.original.latest_testing_release.amd64"
-								color="warning"
-								variant="soft"
-								size="sm"
-							>
-								amd64 {{ row.original.latest_testing_release.amd64 }}
-							</UBadge>
-							<UBadge
-								v-if="row.original.latest_testing_release.arm64"
-								color="warning"
-								variant="soft"
-								size="sm"
-							>
-								arm64 {{ row.original.latest_testing_release.arm64 }}
-							</UBadge>
-							<span
-								v-if="!row.original.latest_testing_release.amd64 && !row.original.latest_testing_release.arm64"
-								class="text-slate-500"
-							>
-								—
-							</span>
-						</div>
+						<DashboardReleaseBadges :release="row.original.latest_testing_release" channel="testing" />
 					</template>
 
 					<template #last_release-cell="{ row }">

@@ -13,6 +13,15 @@ export function formatDate(ts: number | null | undefined): string {
 	});
 }
 
+/** The date without the time, for narrow table columns. */
+export function formatDay(ts: number): string {
+	return new Date(ts).toLocaleDateString("en-US", {
+		month: "short",
+		day: "numeric",
+		year: "numeric",
+	});
+}
+
 export function formatDateISO(ts: number | null | undefined): string {
 	if (!ts) return "";
 	const d = new Date(ts);
@@ -38,4 +47,9 @@ export function formatFileSize(bytes: number): string {
 	const sizes = ["Bytes", "KB", "MB", "GB"];
 	const i = Math.min(Math.floor(Math.log(bytes) / Math.log(k)), sizes.length - 1);
 	return `${Number.parseFloat((bytes / k ** i).toFixed(2))} ${sizes[i]}`;
+}
+
+/** The publisher's name in a package's full name: publisher names never contain dots. */
+export function packagePublisherName(fullname: string): string {
+	return fullname.split(".")[0] ?? "";
 }

@@ -219,20 +219,7 @@ async function toggleVerification(publisher: AdminPublisher) {
 					</template>
 
 					<template #publisher-cell="{ row }">
-						<div class="min-w-0">
-							<div class="flex items-center gap-1.5">
-								<NuxtLink
-									:to="`/dashboard/publishers/${row.original.name}`"
-									class="truncate font-medium text-white hover:underline"
-								>
-									{{ row.original.display_name }}
-								</NuxtLink>
-								<UTooltip v-if="row.original.verified_at" text="Verified publisher">
-									<UIcon name="i-lucide-badge-check" class="size-4 shrink-0 text-primary-400" />
-								</UTooltip>
-							</div>
-							<p class="truncate font-mono text-xs text-slate-400">{{ row.original.name }}</p>
-						</div>
+						<DashboardPublisherName :publisher="row.original" />
 					</template>
 
 					<template #owner_username-cell="{ row }">

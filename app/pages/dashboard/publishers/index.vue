@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import type { TableColumn } from "#ui/types";
+import type { DropdownMenuItem, TableColumn } from "@nuxt/ui";
+import type { FilterFn } from "@tanstack/vue-table";
 import type { Publisher } from "~/utils/types";
 
 definePageMeta({
@@ -14,11 +15,10 @@ useSeoMeta({
 const toast = useToast();
 
 const publisherTableColumns: TableColumn<Publisher>[] = [
-	{ accessorKey: "name", header: "Name" },
-	{ accessorKey: "display_name", header: "Display Name" },
-	{ accessorKey: "description", header: "Description" },
+	{ accessorKey: "name", header: "Publisher" },
 	{ accessorKey: "maintainer_contact_name", header: "Maintainer" },
-	{ accessorKey: "created_at", header: "Created At" },
+	{ accessorKey: "verified_at", header: "Verified" },
+	{ accessorKey: "created_at", header: "Created" },
 	{ id: "actions", header: "", enableSorting: false, enableHiding: false },
 ];
 
@@ -32,6 +32,40 @@ const publishers = await useAPILazyAsyncData<Publisher[]>("/dashboard/publishers
 	}
 	return res.data.items;
 });
+
+/** Finds publishers by their display name as well as their name. */
+const matchesName: FilterFn<Publisher> = (row, _columnId, filterValue) => {
+	const search = String(filterValue ?? "")
+		.trim()
+		.toLowerCase();
+	return [row.original.display_name, row.original.name].some((name) =>
+		name.toLowerCase().includes(search),
+	);
+};
+
+function getRowActions(publisher: Publisher): DropdownMenuItem[][] {
+	return [
+		[
+			{
+				label: "Manage",
+				icon: "i-lucide-settings",
+				to: `/dashboard/publishers/${publisher.name}`,
+			},
+			{
+				label: "Members",
+				icon: "i-lucide-users",
+				to: `/dashboard/publishers/${publisher.name}/members`,
+			},
+		],
+		[
+			{
+				label: "Public profile",
+				icon: "i-lucide-external-link",
+				to: `/publishers/${publisher.name}`,
+			},
+		],
+	];
+}
 </script>
 
 <template>
@@ -60,6 +94,7 @@ const publishers = await useAPILazyAsyncData<Publisher[]>("/dashboard/publishers
                             type: 'text',
                             placeholder: 'Search publishers...',
                             icon: 'i-lucide-search',
+                            filterFn: matchesName,
                         },
                     ]"
                     empty-title="No publishers"
@@ -77,24 +112,7 @@ const publishers = await useAPILazyAsyncData<Publisher[]>("/dashboard/publishers
                     </template>
 
                     <template #name-cell="{ row }">
-                        <NuxtLink
-                            :to="`/dashboard/publishers/${row.original.name}`"
-                            class="font-medium text-sky-400 hover:underline"
-                        >
-                            {{ row.original.name }}
-                        </NuxtLink>
-                    </template>
-
-                    <template #display_name-cell="{ row }">
-                        <span class="text-slate-100">
-                            {{ row.original.display_name || '—' }}
-                        </span>
-                    </template>
-
-                    <template #description-cell="{ row }">
-                        <span class="text-slate-400 line-clamp-1 max-w-xs">
-                            {{ markdownToPlainText(row.original.description, 140) || '—' }}
-                        </span>
+                        <DashboardPublisherName :publisher="row.original" />
                     </template>
 
                     <template #maintainer_contact_name-cell="{ row }">
@@ -103,20 +121,37 @@ const publishers = await useAPILazyAsyncData<Publisher[]>("/dashboard/publishers
                         </span>
                     </template>
 
+                    <template #verified_at-cell="{ row }">
+                        <UTooltip
+                            v-if="row.original.verified_at"
+                            :text="`Verified ${formatDate(row.original.verified_at)}`"
+                        >
+                            <UBadge color="primary" variant="soft" icon="i-lucide-badge-check">Verified</UBadge>
+                        </UTooltip>
+                        <span v-else class="text-sm text-slate-500">—</span>
+                    </template>
+
                     <template #created_at-cell="{ row }">
-                        <span class="text-sm text-slate-400">
-                            {{ new Date(row.original.created_at).toLocaleDateString() }}
+                        <span class="whitespace-nowrap text-sm text-slate-400">
+                            {{ formatDate(row.original.created_at) }}
                         </span>
                     </template>
 
                     <template #actions-cell="{ row }">
-                        <UButton
-                            icon="i-lucide-settings"
-                            variant="ghost"
-                            color="neutral"
-                            size="xs"
-                            :to="`/dashboard/publishers/${row.original.name}`"
-                        />
+                        <div class="flex justify-end">
+                            <UDropdownMenu
+                                :ui="{ viewport: 'main-bg-color' }"
+                                :items="getRowActions(row.original)"
+                            >
+                                <UButton
+                                    icon="i-lucide-more-horizontal"
+                                    color="neutral"
+                                    variant="ghost"
+                                    size="xs"
+                                    aria-label="More actions"
+                                />
+                            </UDropdownMenu>
+                        </div>
                     </template>
 
                     <template #empty-actions>
