@@ -78,12 +78,13 @@ const versionRows = [
 	},
 ];
 
+const homepage = safeHref(pkg.homepage_url);
 const homepageHost = (() => {
-	if (!pkg.homepage_url) return null;
+	if (!homepage) return null;
 	try {
-		return new URL(pkg.homepage_url).host;
+		return new URL(homepage).host;
 	} catch {
-		return pkg.homepage_url;
+		return homepage;
 	}
 })();
 
@@ -184,8 +185,8 @@ usePageSeo({
 
 				<div class="flex flex-wrap gap-2">
 					<UButton
-						v-if="pkg.homepage_url"
-						:to="pkg.homepage_url"
+						v-if="homepage"
+						:to="homepage"
 						target="_blank"
 						rel="noopener noreferrer"
 						icon="i-lucide-external-link"
@@ -354,7 +355,7 @@ usePageSeo({
 								<dt class="shrink-0 text-slate-400">Homepage</dt>
 								<dd class="min-w-0 truncate text-right">
 									<NuxtLink
-										:to="pkg.homepage_url"
+										:to="homepage"
 										target="_blank"
 										rel="noopener noreferrer"
 										class="text-primary-400 hover:underline"

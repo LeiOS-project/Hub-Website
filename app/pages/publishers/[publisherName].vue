@@ -83,12 +83,13 @@ function pageLink(target: number) {
 	};
 }
 
+const homepage = safeHref(publisher.homepage_url);
 const homepageHost = (() => {
-	if (!publisher.homepage_url) return null;
+	if (!homepage) return null;
 	try {
-		return new URL(publisher.homepage_url).host;
+		return new URL(homepage).host;
 	} catch {
-		return publisher.homepage_url;
+		return homepage;
 	}
 })();
 
@@ -127,7 +128,7 @@ usePageSeo({
 		"@type": "Organization",
 		name: title,
 		description: markdownToPlainText(publisher.description, 300) || undefined,
-		url: publisher.homepage_url || undefined,
+		url: homepage,
 	},
 });
 </script>
@@ -151,8 +152,8 @@ usePageSeo({
 
 				<div class="flex flex-wrap gap-2">
 					<UButton
-						v-if="publisher.homepage_url"
-						:to="publisher.homepage_url"
+						v-if="homepage"
+						:to="homepage"
 						target="_blank"
 						rel="noopener noreferrer"
 						icon="i-lucide-external-link"
@@ -261,7 +262,7 @@ usePageSeo({
 								<dt class="shrink-0 text-slate-400">Homepage</dt>
 								<dd class="min-w-0 truncate text-right">
 									<NuxtLink
-										:to="publisher.homepage_url"
+										:to="homepage"
 										target="_blank"
 										rel="noopener noreferrer"
 										class="text-primary-400 hover:underline"
