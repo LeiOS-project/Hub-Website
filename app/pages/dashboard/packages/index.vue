@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import type { TableColumn } from "#ui/types";
+import type { DropdownMenuItem, TableColumn } from "@nuxt/ui";
+import type { FilterFn } from "@tanstack/vue-table";
 import type { GetPackagesResponses } from "@/api-client/types.gen";
 import { useAPI } from "@/composables/useAPI";
 import type { Publisher } from "~/utils/types";
@@ -18,12 +19,12 @@ useSeoMeta({
 const toast = useToast();
 
 const packageTableColumns: TableColumn<DevPackage>[] = [
-	{ accessorKey: "fullname", header: "Name" },
-	{ accessorKey: "description", header: "Description" },
-	{ accessorKey: "homepage_url", header: "Homepage" },
-	{ accessorKey: "publisher_id", header: "Publisher", enableSorting: true },
+	{ accessorKey: "fullname", header: "Package" },
+	{ accessorKey: "publisher_id", header: "Publisher" },
+	{ accessorKey: "flags", header: "Flags" },
 	{ id: "stable", header: "Stable" },
 	{ id: "testing", header: "Testing" },
+	{ accessorKey: "last_release_at", header: "Last Release" },
 	{ id: "actions", header: "", enableSorting: false, enableHiding: false },
 ];
 
@@ -56,13 +57,55 @@ const publisherFilterOptions = computed(() =>
 	})),
 );
 
-const publisherNameById = computed(() => {
-	const map: Record<number, string> = {};
-	for (const p of publishers.value || []) {
-		map[p.id] = p.display_name;
-	}
-	return map;
-});
+/** A role on a single package doesn't open its publisher's dashboard page, only the public one. */
+function publisherLink(pkg: DevPackage) {
+	const isMember = (publishers.value || []).some((p) => p.id === pkg.publisher_id);
+	return `${isMember ? "/dashboard" : ""}/publishers/${packagePublisherName(pkg.fullname)}`;
+}
+
+/** Finds packages by their display name as well as their full name. */
+const matchesName: FilterFn<DevPackage> = (row, _columnId, filterValue) => {
+	const search = String(filterValue ?? "")
+		.trim()
+		.toLowerCase();
+	return [row.original.display_name, row.original.fullname].some((name) =>
+		name.toLowerCase().includes(search),
+	);
+};
+
+function getRowActions(pkg: DevPackage): DropdownMenuItem[][] {
+	return [
+		[
+			{
+				label: "Manage",
+				icon: "i-lucide-settings",
+				to: `/dashboard/packages/${pkg.fullname}`,
+			},
+			{
+				label: "Releases",
+				icon: "i-lucide-tags",
+				to: `/dashboard/packages/${pkg.fullname}/releases`,
+			},
+		],
+		[
+			{
+				label: "Public page",
+				icon: "i-lucide-external-link",
+				to: `/explore/${pkg.fullname}`,
+			},
+			...(pkg.homepage_url
+				? [
+						{
+							label: "Homepage",
+							icon: "i-lucide-globe",
+							to: pkg.homepage_url,
+							target: "_blank",
+						},
+					]
+				: []),
+		],
+	];
+}
 </script>
 
 <template>
@@ -87,6 +130,7 @@ const publisherNameById = computed(() => {
                             type: 'text',
                             placeholder: 'Search packages...',
                             icon: 'i-lucide-search',
+                            filterFn: matchesName,
                         },
                         {
                             column: 'publisher_id',
@@ -111,72 +155,54 @@ const publisherNameById = computed(() => {
                     </template>
 
                     <template #fullname-cell="{ row }">
-                        <NuxtLink
-                            :to="`/dashboard/packages/${row.original.fullname}`"
-                            class="font-medium text-sky-400 hover:underline"
-                        >
-                            {{ row.original.fullname }}
-                        </NuxtLink>
-                    </template>
-
-                    <template #description-cell="{ row }">
-                        <span class="text-slate-400 line-clamp-1 max-w-xs">
-                            {{ markdownToPlainText(row.original.description, 140) || '—' }}
-                        </span>
-                    </template>
-
-                    <template #homepage_url-cell="{ row }">
-                        <UButton
-                            v-if="row.original.homepage_url"
-                            :to="row.original.homepage_url"
-                            target="_blank"
-                            icon="i-lucide-external-link"
-                            variant="ghost"
-                            color="neutral"
-                            size="xs"
-                        />
-                        <span v-else class="text-slate-500">—</span>
+                        <DashboardPackageName :pkg="row.original" />
                     </template>
 
                     <template #publisher_id-cell="{ row }">
-                        <span class="text-slate-400 text-sm">
-                            {{ publisherNameById[row.original.publisher_id] || `#${row.original.publisher_id}` }}
-                        </span>
+                        <DashboardPackagePublisher
+                            :pkg="row.original"
+                            :to="publisherLink(row.original)"
+                        />
                     </template>
 
                     <template #stable-cell="{ row }">
-                        <div class="flex gap-1">
-                            <UBadge v-if="row.original.latest_stable_release.amd64" color="success" variant="soft" size="sm">
-                                {{ row.original.latest_stable_release.amd64 }}
-                            </UBadge>
-                            <UBadge v-if="row.original.latest_stable_release.arm64" color="success" variant="soft" size="sm">
-                                {{ row.original.latest_stable_release.arm64 }}
-                            </UBadge>
-                            <span v-if="!row.original.latest_stable_release.amd64 && !row.original.latest_stable_release.arm64" class="text-slate-500">—</span>
-                        </div>
+                        <DashboardReleaseBadges :release="row.original.latest_stable_release" channel="stable" />
                     </template>
 
                     <template #testing-cell="{ row }">
-                        <div class="flex gap-1">
-                            <UBadge v-if="row.original.latest_testing_release.amd64" color="warning" variant="soft" size="sm">
-                                {{ row.original.latest_testing_release.amd64 }}
-                            </UBadge>
-                            <UBadge v-if="row.original.latest_testing_release.arm64" color="warning" variant="soft" size="sm">
-                                {{ row.original.latest_testing_release.arm64 }}
-                            </UBadge>
-                            <span v-if="!row.original.latest_testing_release.amd64 && !row.original.latest_testing_release.arm64" class="text-slate-500">—</span>
-                        </div>
+                        <DashboardReleaseBadges :release="row.original.latest_testing_release" channel="testing" />
+                    </template>
+
+                    <template #flags-cell="{ row }">
+                        <DashboardPackageFlags :pkg="row.original" />
+                    </template>
+
+                    <template #last_release_at-cell="{ row }">
+                        <UTooltip
+                            v-if="row.original.last_release_at"
+                            :text="formatDate(row.original.last_release_at)"
+                        >
+                            <span class="whitespace-nowrap text-sm text-slate-400">
+                                {{ formatDay(row.original.last_release_at) }}
+                            </span>
+                        </UTooltip>
+                        <span v-else class="text-slate-500">—</span>
                     </template>
 
                     <template #actions-cell="{ row }">
-                        <div class="flex gap-1">
-                            <UButton
-                                icon="i-lucide-settings"
-                                variant="ghost"
-                                color="neutral"
-                                size="xs"
-                                :to="`/dashboard/packages/${row.original.fullname}`"
-                            />
+                        <div class="flex justify-end">
+                            <UDropdownMenu
+                                :ui="{ viewport: 'main-bg-color' }"
+                                :items="getRowActions(row.original)"
+                            >
+                                <UButton
+                                    icon="i-lucide-more-horizontal"
+                                    color="neutral"
+                                    variant="ghost"
+                                    size="xs"
+                                    aria-label="More actions"
+                                />
+                            </UDropdownMenu>
                         </div>
                     </template>
                     <template #empty-actions>
