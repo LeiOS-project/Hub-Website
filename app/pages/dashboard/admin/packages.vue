@@ -360,7 +360,7 @@ function lastReleaseAt(pkg: AdminPackage) {
 					</template>
 
 					<template #flags-cell="{ row }">
-						<DashboardPackageFlags :pkg="row.original" />
+						<DashboardPackageFlags :pkg="row.original" admin-notes />
 					</template>
 
 					<template #stable-cell="{ row }">
